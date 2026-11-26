@@ -236,6 +236,8 @@ void q_lines_render(QInstance *q, float *outl, float *outr, int n) {
              * tremolo > vibrato) on the analog shapes */
             float we = wenv * vs * (v->menv < 1.0f ? v->menv : 1.0f);
             float vpos = q_clamp(var + we * (we >= 0.0f ? 1.0f - var : var), 0.0f, 1.0f);
+            v->live_vpos = vpos; /* live_mod */
+            v->live_age = v->age;
             float macro = wt < 0 ? vpos : 0.0f;
             float pwm_d = q_clamp(macro * 3.0f, 0.0f, 1.0f);
             float trem_d = q_clamp(macro * 3.0f - 1.0f, 0.0f, 1.0f);
@@ -254,6 +256,7 @@ void q_lines_render(QInstance *q, float *outl, float *outr, int n) {
                        P[P_LN_FENV] * 72.0f * vs * v->menv + velsens * 18.0f * (v->vel - 0.6f) +
                        flav * (1.2f * v->ncut + 0.8f * v->cdrift); /* vintage: +-2 st at most */
             float fc = q_clamp(q_note_hz(cn), 16.0f, 0.33f * sr);
+            v->live_cn = cn; /* live_mod */
             v->cg = 1.0f - expf(-Q_TAU * fc / sr);
             int m1 = 0, m2 = 0;
             float dwp = 0.0f;

@@ -74,6 +74,12 @@ typedef struct {
     double lpos[2];
     float linc[2], lg[2], lfade[2];
     int lz[2], lmip[2], lonce[2], lset[2];
+    /* Modulation, live: this voice's Variation (0..1), Layer Blend (0..1) and filter cutoff (in
+     * notes, cn) as its last control tick set them, for get_param("live_mod"); live_age is the
+     * age of the note they belong to, live_cn_ok whether the filter ran */
+    uint32_t live_age;
+    float live_var, live_blend, live_cn;
+    int live_cn_ok;
 } QTexVoice;
 
 /* ---- lines ---------------------------------------------------------------------------------- */
@@ -98,6 +104,10 @@ typedef struct {
     float pend_vel;
     float inc1, inc2, cg, ck;      /* control-rate */
     float pw;
+    /* Modulation, live: this note's Variation with Var Env (0..1) and its cutoff in notes (cn),
+     * the last control tick's, for get_param("live_mod"); live_age: the note they belong to */
+    uint32_t live_age;
+    float live_vpos, live_cn;
 } QLineVoice;
 
 /* ---- effects -------------------------------------------------------------------------------- */

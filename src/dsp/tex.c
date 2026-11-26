@@ -663,6 +663,8 @@ void q_tex_render(QInstance *q, float *outl, float *outr, int n) {
             /* ---- control: variation ---- */
             float var = var_base + anim * 0.5f * m_w + P[P_TX_DEPTH] * v->mod;
             var = q_clamp(var, 0.0f, 1.0f);
+            v->live_var = var; /* live_mod */
+            v->live_age = v->age;
             float inv_m = 1.0f / (float)m;
             float bright = 0.0f, swell = 0.0f;
             if (fam == 0) {
@@ -709,6 +711,7 @@ void q_tex_render(QInstance *q, float *outl, float *outr, int n) {
             float blend = blend_base + anim * 0.5f * an_pick(src_b, an, an2) +
                           (fam == 3 ? anim * 0.5f * m_w + P[P_TX_DEPTH] * v->mod : 0.0f);
             blend = q_clamp(blend, 0.0f, 1.0f);
+            v->live_blend = blend; /* live_mod */
             int lrun = 0;
             float lg0[2], dlg[2];
             for (int s = 0; s < 2; s++) {
@@ -733,12 +736,14 @@ void q_tex_render(QInstance *q, float *outl, float *outr, int n) {
                 v->lg[s] = lg_t;
             }
             /* ---- control: filter ---- */
+            v->live_cn_ok = ftype > 0; /* live_mod */
             if (ftype > 0) {
                 float cn = cut_base + anim * 36.0f * m_f +
                            P[P_FLT_KEY] * ((float)v->note - 60.0f) + P[P_FLT_ENV] * 72.0f * v->mod +
                            velsens * 24.0f * (v->vel - 0.6f) +
                            flav * (1.5f * v->ncut + 1.0f * v->cdrift); /* vintage: +-2.5 st at most */
                 float fc = q_clamp(q_note_hz(cn), 16.0f, 0.46f * sr);
+                v->live_cn = cn; /* live_mod */
                 if (comb) {
                     /* the line is one period of the cutoff; Resonance is the feedback */
                     float d = q_clamp(sr / fc, 2.0f, (float)(Q_COMB_N - 4));

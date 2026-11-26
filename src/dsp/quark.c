@@ -689,6 +689,37 @@ static int q_get_param(void *inst, const char *key, char *buf, int len) {
     if (strcmp(key, "tx_var:effective") == 0) {
         char t[24]; snprintf(t, sizeof t, "%.4f", (double)q->var_eff); return copy_out(t, buf, len);
     }
+    /* Modulation, live: where the sound has the knobs its own modulation moves, in their units:
+     * the pads' newest voice (Variation with Animate, Depth and the mod wheel; Layer Blend; the
+     * cutoff with Animate, envelope, key, velocity and drift, back to the knob by its law
+     * cn = 20 + 115 * cut) and the lines' newest note (Variation with Var Env; the cutoff by the
+     * same law); {} while neither sounds. Reads what the render stored: lock-free. */
+    if (strcmp(key, "live_mod") == 0) {
+        const QTexVoice *tv = NULL;
+        const QLineVoice *lv = NULL;
+        for (int i = 0; i < Q_MAX_TEX; i++) {
+            const QTexVoice *v = &q->tv[i];
+            if (v->active && v->live_age == v->age && (!tv || v->age > tv->age)) tv = v;
+        }
+        for (int i = 0; i < Q_MAX_LINES; i++) {
+            const QLineVoice *v = &q->lv[i];
+            if (v->active && v->live_age == v->age && (!lv || v->age > lv->age)) lv = v;
+        }
+        char t[192];
+        int n = snprintf(t, sizeof t, "{");
+        if (tv) {
+            n += snprintf(t + n, sizeof t - (size_t)n, "\"tx_var\":%.4f,\"pl_blend\":%.4f", (double)tv->live_var,
+                          (double)tv->live_blend);
+            if (tv->live_cn_ok)
+                n += snprintf(t + n, sizeof t - (size_t)n, ",\"flt_cut\":%.4f",
+                              (double)q_clamp((tv->live_cn - 20.0f) / 115.0f, 0.0f, 1.0f));
+        }
+        if (lv)
+            n += snprintf(t + n, sizeof t - (size_t)n, "%s\"ln_var\":%.4f,\"ln_cut\":%.4f", tv ? "," : "",
+                          (double)lv->live_vpos, (double)q_clamp((lv->live_cn - 20.0f) / 115.0f, 0.0f, 1.0f));
+        snprintf(t + n, sizeof t - (size_t)n, "}");
+        return snprintf(buf, (size_t)len, "%s", t);
+    }
     if (strcmp(key, "flt_cut:effective") == 0) {
         char t[24]; snprintf(t, sizeof t, "%.4f", (double)q_clamp((q->cut_eff - 20.0f) / 115.0f, 0.0f, 1.0f));
         return copy_out(t, buf, len);
